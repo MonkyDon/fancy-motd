@@ -5,8 +5,10 @@ set -euo pipefail
 source "${BASE_DIR}/framework.sh"
 
 ip_v4=$(curl -s -4 --max-time 2 https://api.ipify.org || true)
-country=$(timeout 2 whois "${ip_v4}" 2>/dev/null | grep -im 1 '^country' | cut -d ':' -f 2 | xargs || true)
+country=$(curl -s --max-time 2 "https://ipinfo.io/${ip_v4}/country" 2>/dev/null | tr -d '[:space:]' || true)
+if [[ ! "${country}" =~ ^[A-Z]{2}$ ]]; then
+  country=$(timeout 2 whois "${ip_v4}" 2>/dev/null | grep -im 1 '^country' | cut -d ':' -f 2 | xargs || true)
+fi
 ipv4_country="${ip_v4:-unknown} (${country:-unknown})"
-
 text=$(print_wrap "${WIDTH}" "${ipv4_country}")
 print_columns "Public IP" "${text}"
